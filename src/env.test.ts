@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+import { parseEnvInput, envSchema } from './env';
+
+const validSource: NodeJS.ProcessEnv = {
+  NODE_ENV: 'test',
+  DATABASE_URL: 'postgresql://user:pass@localhost:5432/gitfront',
+  AUTH_SECRET: 'a-strong-secret',
+  AUTH_GITHUB_ID: 'github-client-id',
+  AUTH_GITHUB_SECRET: 'github-client-secret',
+  APP_URL: 'http://localhost:3000',
+  LOG_LEVEL: 'info',
+};
+
+describe('environment validation', () => {
+  it('parses a valid environment', () => {
+    const env = parseEnvInput(validSource);
+    expect(env.DATABASE_URL).toBe(validSource.DATABASE_URL);
+    expect(env.AUTH_SECRET).toBe('a-strong-secret');
+    expect(env.LOG_LEVEL).toBe('info');
+  });
+
+  it('applies defaults for optional/omitted fields', () => {
+    const env = parseEnvInput({
+      DATABASE_URL: validSource.DATABASE_URL,
+      AUTH_SECRET: validSource.AUTH_SECRET,
+    });
+    expect(env.NODE_ENV).toBe('development');
+    expect(env.LOG_LEVEL).toBe('info');
+    expect(env.AUTH_GITHUB_ID).toBeUndefined();
+  });
+
+  it('throws when DATABASE_URL is missing', () => {
+    const source = { ...validSource };
+    delete source.DATABASE_URL;
+    expect(() => parseEnvInput(source)).toThrow(/DATABASE_URL/);
+  });
+
+  it('throws when AUTH_SECRET is missing', () => {
+    const source = { ...validSource };
+    delete source.AUTH_SECRET;
+    expect(() => parseEnvInput(source)).toThrow(/AUTH_SECRET/);
+  });
+
+  it('rejects an invalid APP_URL', () => {
+    const source = { ...validSource, APP_URL: 'not-a-url' };
+    expect(() => parseEnvInput(source)).toThrow();
+    // sanity: the schema rejects it too
+    expect(envSchema.safeParse(source).success).toBe(false);
+  });
+});

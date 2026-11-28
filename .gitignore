@@ -1,0 +1,50 @@
+# Dependencies
+/node_modules
+/.pnp
+/.pnp.js
+/.yarn
+
+# Next.js
+/.next/
+/out/
+/build
+/.expo
+
+# Production
+/production
+
+# Env & secrets
+.env
+.env*.local
+.env.development
+.env.production
+.env.test
+*-local.env
+
+# Database / local runtime artifacts (drizzle migrations are tracked)
+/drizzle.out
+/database.sqlite
+*.sqlite
+*.db
+
+# Test / coverage
+/coverage
+/test-results
+/playwright-report
+/blob-report
+/playwright/.cache
+/.vitest
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea
+.vscode
+*.swp
+
+# Misc
+/tmp

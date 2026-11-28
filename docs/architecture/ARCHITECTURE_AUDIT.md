@@ -1,7 +1,7 @@
 # Architecture Audit
 
-**Status:** Architecture design (Phase 2) — verification report
-**Last updated:** 2026-11-26
+**Status:** Architecture design (Phase 2) — verification report. **Phase 3.1 closure applied** (see §12): the Auth.js alignment, DDL ordering, and API-alignment gaps are closed in the foundation.
+**Last updated:** 2026-11-28
 
 Verification of the architecture against the required checks, plus an honest accounting of unresolved decisions, risks, and gaps.
 
@@ -129,3 +129,36 @@ These are **not** assumptions of fact — they require confirmation before imple
 ## 11. Conclusion
 
 The architecture is **coherent, complete, and implementation-ready at a design level**, contingent on: (a) the product spec being committed, (b) provider verifications, and (c) approval of the decisions in §4. No implementation should begin until those are resolved and explicitly approved.
+
+## 12. Phase 3.1 closure (foundation implemented)
+
+The gaps identified in §6–§9 are closed in the Phase 3.1 foundation. Summary:
+
+- **Auth.js alignment (§6 gap 1):** Closed. Auth.js v5 (`next-auth@5.0.0-beta.32`)
+  via the App Router `handlers` export, mounted at `/api/auth/[...nextauth]`.
+  A single Drizzle adapter (`@auth/drizzle-adapter`) with an Auth.js-compatible
+  schema (`users`, `accounts`, `sessions`, `verification_tokens`) provides the
+  **one** session system — no second custom session system. GitHub **sign-in**
+  is configured separately from (and grants no) repository-publishing permission.
+- **DDL dependency ordering (§6 gap 2):** Closed. The initial migration creates
+  `profiles` and `profile_revisions` first; all foreign keys — including the
+  **circular** `profiles ↔ profile_revisions` edges — are emitted as
+  `ALTER TABLE ... ADD CONSTRAINT` after both tables exist, so the DDL builds.
+  All FKs, unique constraints, indexes, and `ON DELETE` behavior are defined.
+- **API alignment (§6 gap 3):** Closed. Auth routes/callbacks use the real Auth.js
+  `handlers` (no invented endpoints). The only additional API surface is the
+  operational `GET /api/health` health-check endpoint.
+- **Schema note:** The Auth.js Drizzle adapter requires a `verification_tokens`
+  table, which the Phase 2 design's 15-table list omitted. The implemented schema
+  has **16** tables (the 15 + `verification_tokens`); this is a required
+  Auth.js-alignment addition, not a scope change.
+- **TypeScript note:** Cross-table circular FKs cannot be inferred by TypeScript
+  (TS7022/TS7024, a documented Drizzle/TS limitation). The `profiles →
+  profile_revisions` circular edges are modelled as plain uuid columns in the
+  Drizzle schema and enforced as real FKs in the initial migration SQL, keeping
+  `strict` TypeScript fully enabled with no suppressions. The non-circular and
+  self-referencing edges remain typed via Drizzle's `foreignKey()`.
+
+Verification: `npm run lint`, `npm run typecheck`, `npm test` (16 passing),
+`npm run build`, and a live `npm run start` (home page + `/api/health` +
+`/api/auth/providers` all respond) all pass.
