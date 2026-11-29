@@ -1,8 +1,8 @@
 # Architecture Decisions (ADRs)
 
-**Status:** Proposed architecture decisions for review. Each decision records context, decision, consequences, and alternatives. Decisions marked **REQUIRES APPROVAL** must be confirmed by the product owner before implementation.
+**Status:** Architecture decisions. Decisions marked **Approved** are confirmed and implemented in the Phase 3.1 foundation. Remaining decisions stay **Proposed** until their phase is authorized.
 
-**Last updated:** 2026-11-26
+**Last updated:** 2026-11-28 (Phase 3.1 foundation approvals applied)
 
 ---
 
@@ -10,15 +10,15 @@
 
 | ID | Area | Decision | Status |
 |----|------|----------|--------|
-| ADR-001 | Application framework | Next.js App Router | Proposed |
-| ADR-002 | Deployment model | Modular monolith | Proposed |
+| ADR-001 | Application framework | Next.js App Router | Approved |
+| ADR-002 | Deployment model | Modular monolith | Approved |
 | ADR-003 | Server/client boundaries | Server Components + thin client islands | Proposed |
 | ADR-004 | API architecture | Next.js Route Handlers + Zod, typed client | Proposed |
-| ADR-005 | ORM | Drizzle ORM | Proposed |
-| ADR-006 | Database | PostgreSQL | Proposed |
-| ADR-007 | Data modeling | Relational core + JSONB for the document | Proposed |
-| ADR-008 | Migrations | Drizzle migrations, forward-only, baselined | Proposed |
-| ADR-009 | Authentication | GitHub OAuth (Auth.js) + DB sessions | Proposed |
+| ADR-005 | ORM | Drizzle ORM | Approved |
+| ADR-006 | Database | PostgreSQL | Approved |
+| ADR-007 | Data modeling | Relational core + JSONB for the document | Approved |
+| ADR-008 | Migrations | Drizzle migrations, forward-only, baselined | Approved |
+| ADR-009 | Authentication | GitHub OAuth (Auth.js) + DB sessions | Approved |
 | ADR-010 | Session security | Opaque httpOnly session cookies | Proposed |
 | ADR-011 | GitHub publish permission | GitHub App installation (not OAuth `repo`) | Proposed |
 | ADR-012 | GitHub data access | Server-side only, minimal scopes | Proposed |
