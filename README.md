@@ -1,139 +1,192 @@
+ <div align="center">
+
 # GitFront
 
-**GitFront** is a developer identity platform. A developer maintains **one canonical,
-structured developer profile** and renders it into two equally first-class public
-presences:
+### Your code tells a story. Make your developer identity tell it better.
 
-- **README Studio** — a generated, maintained `README.md` (GitHub profile README or a
-  project README).
-- **Portfolio Studio** — a hosted, customizable web portfolio.
+**A unified workspace for crafting exceptional GitHub READMEs and professional developer portfolios.**
 
-Both studios share a single source of truth (the canonical `ProfileDocument`) and
-independently support presentation and customization. GitHub provides sign-in and,
-later, import data and publishing distribution.
+[![Status](https://img.shields.io/badge/Status-In%20Development-orange?style=for-the-badge)](#project-status)
+[![Platform](https://img.shields.io/badge/Platform-Web-6366f1?style=for-the-badge)](#)
+[![License](https://img.shields.io/badge/License-TBD-lightgrey?style=for-the-badge)](#)
 
-> **Status:** Phase 3.1 — architecture closure + project foundation. The app scaffold,
-> database schema/migrations, canonical profile schema, design foundation, and test
-> infrastructure are in place. Full studio features (README editor, Portfolio builder,
-> GitHub import, GitHub App publishing, AI, Billing) are implemented in later phases.
+<br />
 
-## Tech stack
+*One developer profile. Two powerful ways to present it.*
 
-| Concern | Choice |
-| --- | --- |
-| Framework | Next.js (App Router) |
-| Language | TypeScript (strict) |
-| UI | React + Tailwind CSS v4 |
-| Database | PostgreSQL |
-| ORM | Drizzle ORM |
-| Validation | Zod v4 |
-| Auth | Auth.js (`next-auth` v5) + GitHub OAuth + Drizzle adapter |
-| Unit tests | Vitest |
-| Browser tests | Playwright |
+<br />
 
-## Project structure
+[Explore the Repository](https://github.com/Garvittt-API/GitFront) · [Report an Issue](https://github.com/Garvittt-API/GitFront/issues)
 
-```
-src/
-  app/                 # Next.js App Router (routes, layout, health endpoint)
-  auth.ts              # Auth.js v5 config (handlers, auth, signIn, signOut)
-  components/          # Reusable UI primitives + theme + navigation
-  db/                  # Drizzle client + schema (auth, profile, workspace)
-  lib/                 # Shared utilities (env, logger, errors, cn, version)
-  modules/             # Modular-monolith boundaries
-    auth/              #   Auth.js provider + adapter
-    profile/           #   Canonical ProfileDocument + persistence (source of truth)
-    readme/            #   README Studio (rendering — later phases)
-    portfolio/         #   Portfolio Studio (rendering — later phases)
-  schema/              # Canonical ProfileDocument Zod schema
-  test/                # Test setup
-drizzle/               # Generated SQL migrations
-docs/                  # Product specs + architecture
-e2e/                   # Playwright tests
-```
+</div>
 
-## Getting started
+---
 
-### Prerequisites
+## ✦ The Vision
 
-- Node.js >= 20
-- A PostgreSQL instance (local or managed)
+Your GitHub profile is often the first impression you make as a developer. But creating a compelling README and maintaining a polished portfolio shouldn't mean juggling multiple tools, manually copying project details, or fighting with Markdown and frontend code.
 
-### 1. Install dependencies
+**GitFront is being built to bring your developer identity into one workspace.**
 
-```bash
-npm install
-```
+Create your developer profile once, shape it into a beautiful GitHub README, and transform the same foundation into a professional portfolio.
 
-### 2. Configure environment
+No disconnected profiles. No repetitive updates. Just one identity, presented your way.
 
-```bash
-cp .env.example .env.local
-```
+---
 
-Fill in `DATABASE_URL` and the Auth.js secrets. Generate a strong `AUTH_SECRET`:
+## ◈ Two Studios. One Identity.
 
-```bash
-npx auth secret
-```
+<table>
+<tr>
+<td width="50%" valign="top">
 
-> GitHub App repository-publishing credentials are intentionally absent — publishing is
-> deferred until the core profile + README workflows work. Billing is excluded from the MVP.
+### 01 — README Studio
 
-### 3. Create the database schema
+**Turn your GitHub profile into a statement.**
 
-```bash
-npm run db:generate   # derive SQL from the Drizzle schema (if schema changed)
-npm run db:migrate    # apply migrations to DATABASE_URL
-```
+Create expressive, structured and visually polished GitHub profile READMEs without having to write every line of Markdown yourself.
 
-### 4. Run the app
+- Import public GitHub profile data
+- Curate your developer information
+- Showcase selected repositories
+- Explore original README templates
+- Edit with a live preview
+- Export clean Markdown
+- Prepare changes for GitHub publishing
 
-```bash
-npm run dev           # http://localhost:3000
-```
+</td>
+<td width="50%" valign="top">
 
-## Available scripts
+### 02 — Portfolio Studio
 
-| Script | Purpose |
-| --- | --- |
-| `npm run dev` | Start the dev server |
-| `npm run build` | Production build |
-| `npm run start` | Start the production server |
-| `npm run lint` | ESLint (flat config) |
-| `npm run typecheck` | TypeScript strict type-check (`tsc --noEmit`) |
-| `npm run format` | Prettier write |
-| `npm run format:check` | Prettier check |
-| `npm test` | Vitest unit tests |
-| `npm run test:coverage` | Vitest with coverage |
-| `npm run test:e2e` | Playwright browser tests (requires `npx playwright install`) |
-| `npm run db:generate` | Generate a migration from the schema |
-| `npm run db:migrate` | Apply migrations |
-| `npm run db:push` | Push schema to the database (dev) |
-| `npm run db:studio` | Drizzle Studio |
+**Turn your work into an experience.**
 
-## Health check
+Build a professional developer portfolio from the same profile that powers your README.
 
-```bash
-curl http://localhost:3000/api/health
+- Create a personalized portfolio
+- Choose and customize templates
+- Organize projects and skills
+- Control section visibility and order
+- Preview responsive layouts
+- Publish a public portfolio
+- Export your website
+
+</td>
+</tr>
+</table>
+
+---
+
+## ⚡ What Makes It Different?
+
+| Principle | What it means |
+|---|---|
+| **One identity** | Maintain a single structured developer profile. |
+| **Two experiences** | Generate both README and portfolio presentations. |
+| **GitHub-aware** | Use imported repository information as a starting point. |
+| **Human-controlled** | Review and curate content before publishing. |
+| **Design-first** | Prioritize presentation, readability and customization. |
+| **Built to evolve** | Keep room for future integrations and capabilities. |
+
+---
+
+## ⌘ How It Works
+
+```mermaid
+flowchart TD
+    A["GitHub Profile / Manual Input"] --> B["Developer Profile"]
+    B --> C["Shared Identity Data"]
+    C --> D["README Studio"]
+    C --> E["Portfolio Studio"]
+    D --> F["Markdown Export / GitHub PR"]
+    E --> G["Portfolio Publish / Website Export"]
 ```
 
-Returns application liveness and a database connectivity probe (`ok` or `degraded`).
+The core idea is simple:
 
-## Security notes
+**Create once → Customize independently → Publish confidently.**
 
-- **Never commit secrets.** Real values live only in `.env.local` (git-ignored).
-- GitHub **sign-in** is separate from (and grants no) repository-publishing permission.
-- Access tokens and secrets are never exposed to the browser.
-- All data is validated at system boundaries with Zod.
-- Private-visibility profile items are stripped at the public delivery boundary.
+Your profile remains the shared foundation, while each studio controls how that information is presented.
 
-## Documentation
+---
 
-- Product: `docs/PRODUCT_VISION.md`, `docs/PRD.md`, `docs/MVP_SCOPE.md`, `docs/USER_JOURNEYS.md`, `docs/PRODUCT_DECISIONS.md`
-- Architecture: `docs/architecture/`
-- Phase report: `docs/implementation/PHASE_3_1_REPORT.md`
+## 🧩 Product Roadmap
 
-## License
+GitFront is being developed in deliberate stages.
 
-MIT
+- [x] Repository initialized
+- [x] Initial documentation workspace created
+- [ ] Product requirements and scope finalized
+- [ ] Complete system architecture
+- [ ] Core developer profile engine
+- [ ] GitHub profile import
+- [ ] README Studio
+- [ ] Portfolio Studio
+- [ ] Authentication and profile persistence
+- [ ] Version history and publishing workflows
+- [ ] Security, quality and performance verification
+- [ ] Public release
+
+<sub>Roadmap items represent development goals, not claims of completed functionality.</sub>
+
+---
+
+## 🏗️ Engineering Philosophy
+
+GitFront is being designed around a few foundational decisions:
+
+- **Modular architecture:** Keep product capabilities organized without unnecessary infrastructure complexity.
+- **Data integrity:** Separate imported GitHub information from user-curated content.
+- **Versioned content:** Preserve revisions so changes can be reviewed and recovered.
+- **Security by design:** Keep authorization, ownership and publishing permissions explicit.
+- **Progressive development:** Validate each milestone before moving to the next.
+- **AI with human oversight:** Make AI assistance useful without allowing it to invent achievements or publish unreviewed content.
+
+---
+
+## 🛠️ Technology
+
+The final technology stack and architecture are being evaluated and documented.
+
+Rather than listing unverified technologies, this section will be updated once the architecture is approved and implementation is established.
+
+---
+
+## 🗺️ Development Status
+
+<sub>Currently in the product definition and architecture phase.</sub>
+
+GitFront is an active project under development. The immediate focus is to establish a reliable documentation foundation, finalize the architecture, and then build and verify both studios.
+
+Features, integrations and release dates will be documented as they become real.
+
+---
+
+## 🤝 Contributing
+
+GitFront is currently in its early development stage.
+
+If you have ideas, feedback or suggestions, feel free to open an issue in the repository.
+
+- [Open an Issue](https://github.com/Garvittt-API/GitFront/issues)
+- [Explore the Source](https://github.com/Garvittt-API/GitFront)
+
+Contribution guidelines will be added as the project matures.
+
+---
+
+## 📜 License
+
+The project's license has not yet been finalized. Until a license is added, all rights remain with the copyright holder.
+
+---
+
+<div align="center">
+
+### Built for developers who care about how their work is presented.
+
+**GitFront** · Create your identity. Shape your story.
+
+<sub>Made with intention. Built one milestone at a time.</sub>
+
+</div>
