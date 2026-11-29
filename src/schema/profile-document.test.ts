@@ -75,6 +75,51 @@ describe('ProfileDocumentSchema', () => {
     expect(result.success).toBe(false);
   });
 
+  it('rejects an invalid month (2025-13, 2025-00)', () => {
+    for (const bad of ['2025-13', '2025-00', '2025-99']) {
+      const result = ProfileDocumentSchema.safeParse({
+        ...minimalDoc(),
+        experience: [
+          { id: 'e1', role: 'E', organization: 'X', startDate: bad },
+        ],
+      });
+      expect(result.success).toBe(false);
+    }
+  });
+
+  it('accepts valid YYYY-MM dates with months 01-12', () => {
+    for (const good of ['2025-01', '2025-06', '2025-12']) {
+      const result = ProfileDocumentSchema.safeParse({
+        ...minimalDoc(),
+        experience: [
+          { id: 'e1', role: 'E', organization: 'X', startDate: good },
+        ],
+      });
+      expect(result.success).toBe(true);
+    }
+  });
+
+  it('rejects unknown keys (strict — no silent stripping)', () => {
+    const result = ProfileDocumentSchema.safeParse({
+      ...minimalDoc(),
+      // Misspelled/unsupported top-level field.
+      socielLinks: [],
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects unknown keys inside a sub-object', () => {
+    const result = ProfileDocumentSchema.safeParse({
+      ...minimalDoc(),
+      identity: {
+        displayName: 'Ada',
+        handle: 'ada',
+        unknownField: 'should be rejected',
+      },
+    });
+    expect(result.success).toBe(false);
+  });
+
   it('rejects duplicate item ids within an array', () => {
     const result = ProfileDocumentSchema.safeParse({
       ...minimalDoc(),
@@ -174,5 +219,45 @@ describe('toPublicProfileDocument', () => {
     const pub = toPublicProfileDocument(doc);
     const sources = pub.projects.map((p) => p.source).sort();
     expect(sources).toEqual(['authored', 'imported']);
+  });
+
+  it('redacts the private email from public output', () => {
+    const doc = ProfileDocumentSchema.parse({
+      ...minimalDoc(),
+      identity: {
+        displayName: 'Ada',
+        handle: 'ada',
+        email: 'ada@private.example.com',
+      },
+    });
+    const pub = toPublicProfileDocument(doc);
+    expect(pub.identity.email).toBe('');
+    // Original is untouched.
+    expect(doc.identity.email).toBe('ada@private.example.com');
+  });
+
+  it('hides a section marked false in the visibility map', () => {
+    const doc = ProfileDocumentSchema.parse({
+      ...minimalDoc(),
+      skills: [{ id: 's1', name: 'Skill' }],
+      projects: [{ id: 'p1', title: 'Project' }],
+      visibility: { skills: false, projects: true },
+    });
+    const pub = toPublicProfileDocument(doc);
+    expect(pub.skills).toEqual([]);
+    expect(pub.projects).toHaveLength(1);
+  });
+
+  it('hides a custom section whose key is marked false in the visibility map', () => {
+    const doc = ProfileDocumentSchema.parse({
+      ...minimalDoc(),
+      customSections: [
+        { id: 'c1', key: 'talks', title: 'Talks', kind: 'list', content: ['X'] },
+        { id: 'c2', key: 'notes', title: 'Notes', kind: 'paragraph', content: 'Y' },
+      ],
+      visibility: { talks: false },
+    });
+    const pub = toPublicProfileDocument(doc);
+    expect(pub.customSections.map((s) => s.key)).toEqual(['notes']);
   });
 });

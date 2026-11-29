@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { parseEnvInput, envSchema } from './env';
 
+const STRONG_SECRET = 'a-strong-secret-value-with-more-than-32-characters';
+
 const validSource: NodeJS.ProcessEnv = {
   NODE_ENV: 'test',
   DATABASE_URL: 'postgresql://user:pass@localhost:5432/gitfront',
-  AUTH_SECRET: 'a-strong-secret',
+  AUTH_SECRET: STRONG_SECRET,
   AUTH_GITHUB_ID: 'github-client-id',
   AUTH_GITHUB_SECRET: 'github-client-secret',
   APP_URL: 'http://localhost:3000',
@@ -15,14 +17,14 @@ describe('environment validation', () => {
   it('parses a valid environment', () => {
     const env = parseEnvInput(validSource);
     expect(env.DATABASE_URL).toBe(validSource.DATABASE_URL);
-    expect(env.AUTH_SECRET).toBe('a-strong-secret');
+    expect(env.AUTH_SECRET).toBe(STRONG_SECRET);
     expect(env.LOG_LEVEL).toBe('info');
   });
 
   it('applies defaults for optional/omitted fields', () => {
     const env = parseEnvInput({
       DATABASE_URL: validSource.DATABASE_URL,
-      AUTH_SECRET: validSource.AUTH_SECRET,
+      AUTH_SECRET: STRONG_SECRET,
     });
     expect(env.NODE_ENV).toBe('development');
     expect(env.LOG_LEVEL).toBe('info');
@@ -46,5 +48,23 @@ describe('environment validation', () => {
     expect(() => parseEnvInput(source)).toThrow();
     // sanity: the schema rejects it too
     expect(envSchema.safeParse(source).success).toBe(false);
+  });
+
+  // --- AUTH_SECRET strength (Sourcery: guessable secrets pass startup) ---
+
+  it('rejects an AUTH_SECRET shorter than the minimum length', () => {
+    const source = { ...validSource, AUTH_SECRET: 'short' };
+    expect(() => parseEnvInput(source)).toThrow(/AUTH_SECRET/);
+    expect(envSchema.safeParse(source).success).toBe(false);
+  });
+
+  it('rejects a predictable AUTH_SECRET', () => {
+    const source = { ...validSource, AUTH_SECRET: 'changeme' };
+    expect(() => parseEnvInput(source)).toThrow(/AUTH_SECRET/);
+    expect(envSchema.safeParse(source).success).toBe(false);
+  });
+
+  it('accepts a sufficiently long, non-predictable AUTH_SECRET', () => {
+    expect(() => parseEnvInput(validSource)).not.toThrow();
   });
 });

@@ -7,20 +7,36 @@
  * metadata + revision pointers; `profile_versions` is a published/draft status
  * pointer.
  *
- * --- DDL dependency ordering & circular FKs ---
- * `profiles` and `profile_revisions` are created first. The references between
- * them are **circular** (`profiles.current_revision_id / published_revision_id →
- * profile_revisions.id` and `profile_revisions.profile_id → profiles.id`).
+ * --- Circular FKs & db:push (documented limitation) --
+ * `profiles` and `profile_revisions` reference each other circularly:
+ * `profiles.current_revision_id / published_revision_id → profile_revisions.id`
+ * and `profile_revisions.profile_id → profiles.id`.
  *
  * TypeScript cannot infer the types of two tables that reference each other
- * directly (TS7022/TS7024) — a documented Drizzle/TS limitation for
- * cross-table circular FKs. To keep TypeScript `strict` fully enabled with no
- * suppressions, the `profiles → profile_revisions` circular edges are modelled
- * as plain uuid columns here and enforced as real FKs in the initial migration
- * SQL (see `drizzle/0000_*.sql`), where both tables already exist. The
- * reverse, non-circular edge (`profile_revisions → profiles`) and the
- * self-reference (`parent_revision_id`) are declared with Drizzle's typed
- * `foreignKey()` so they remain part of the schema.
+ * circularly via `.references()`/`foreignKey()` (TS7022/TS7024) — a documented
+ * Drizzle/TS limitation. To keep TypeScript `strict` fully enabled with no
+ * suppressions, the **`profiles → profile_revisions`** circular edge is modelled
+ * as a plain `uuid` column here. The reverse, non-circular edge
+ * (`profile_revisions → profiles`) is a normal typed `.references()`.
+ *
+ * **`db:push` is NOT the supported workflow for this schema.** Because the
+ * circular edges are not modelled in the Drizzle schema, `db:push` would not
+ * create (and could not safely represent) the circular FKs. The circular FKs
+ * are created in the **migration SQL** (`drizzle/0000_*.sql`). Use
+ * `db:migrate`/`drizzle-kit migrate` (the migration path) to set up the
+ * database; do not use `db:push` for this schema.
+ *
+ * **Cross-profile revision ownership.** The simple FKs
+ * (`profiles.current_revision_id / published_revision_id →
+ * profile_revisions.id`, ON DELETE set null) enforce that a revision pointer
+ * references an EXISTING revision. Enforcing that the referenced revision
+ * belongs to the SAME profile at the DB level would require a composite FK
+ * `(profiles.id, current_revision_id) → profile_revisions(profile_id, id)`,
+ * which conflicts with `ON DELETE SET NULL` (the composite includes the
+ * non-nullable PK). Cross-profile ownership is therefore enforced at the
+ * **application layer** (the profile write path validates the revision's
+ * `profile_id` before setting the pointer) on top of the DB-level existence
+ * FKs. This is documented as a residual, application-enforced invariant.
  */
 import {
   foreignKey,
@@ -31,6 +47,7 @@ import {
   text,
   timestamp,
   uuid,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
 
 // `users` lives in auth.ts; auth.ts does not import this file, so there is no
@@ -53,8 +70,8 @@ export const profiles = pgTable(
     // profile_revisions (append-only); profiles holds revision pointers + slug.
     slug: text('slug').unique(),
     schemaVersion: text('schema_version').notNull().default('1'),
-    // Circular edges → profile_revisions(id). Declared as plain columns here
-    // (enforced as FKs in the initial migration SQL); see note above.
+    // Circular edges → profile_revisions(id). Modelled as plain uuid here
+    // (FKs enforced in migration SQL); see note above.
     currentRevisionId: uuid('current_revision_id'),
     publishedRevisionId: uuid('published_revision_id'),
     status: text('status')
@@ -88,6 +105,11 @@ export const profileRevisions = pgTable(
   },
   (table) => ({
     profileRevIdx: index('profile_revisions_profile_id_idx').on(table.profileId),
+    // Revision numbers must be unique per profile — concurrent writes that
+    // allocate the same number would leave ambiguous, unresolvable history.
+    profileRevNumberUnique: uniqueIndex(
+      'profile_revisions_profile_id_revision_number_key',
+    ).on(table.profileId, table.revisionNumber),
     // Self-reference: parent revision (set null on delete).
     parentRevisionFk: foreignKey({
       columns: [table.parentRevisionId],
@@ -108,7 +130,9 @@ export const profileVersions = pgTable(
       .notNull()
       .references(() => profileRevisions.id, { onDelete: 'cascade' }),
     status: text('status').notNull().$type<'draft' | 'published'>().default('draft'),
-    label: text('label'),
+    // Labels must be present and unique per profile so a label reliably
+    // resolves to exactly one saved version.
+    label: text('label').notNull(),
     createdBy: uuid('created_by').references(() => authUsers.id, {
       onDelete: 'set null',
     }),
@@ -116,5 +140,9 @@ export const profileVersions = pgTable(
   },
   (table) => ({
     profileVersionIdx: index('profile_versions_profile_id_idx').on(table.profileId),
+    // A label must identify exactly one version for a profile.
+    profileVersionLabelUnique: uniqueIndex(
+      'profile_versions_profile_id_label_key',
+    ).on(table.profileId, table.label),
   }),
 );

@@ -24,7 +24,10 @@ export const users = pgTable(
   {
     id: uuid('id').primaryKey().defaultRandom(),
     name: text('name'),
-    email: text('email').notNull().unique(),
+    // Email may be absent (e.g. a GitHub account with no public email). The
+    // unique constraint still applies to non-null values; Postgres treats
+    // NULLs as distinct, so multiple null emails are permitted.
+    email: text('email').unique(),
     emailVerified: timestamp('email_verified', { mode: 'date' }),
     image: text('image'),
     createdAt: timestamp('created_at', { mode: 'date' }).notNull().defaultNow(),

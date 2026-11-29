@@ -11,6 +11,36 @@
  */
 import { z } from 'zod';
 
+/** Minimum acceptable AUTH_SECRET length (Auth.js recommends a strong secret). */
+const AUTH_SECRET_MIN_LENGTH = 32;
+
+/** Values that are too predictable to protect auth state. */
+const PREDICTABLE_SECRETS = new Set([
+  'changeme',
+  'secret',
+  'password',
+  'test',
+  'dev',
+  'development',
+  'authjs',
+  'nextauth',
+]);
+
+/**
+ * AUTH_SECRET must be a sufficiently long, non-predictable value. Auth.js uses
+ * this secret to sign auth state; a short or guessable secret lets an attacker
+ * forge protected auth artifacts.
+ */
+const AuthSecretSchema = z
+  .string()
+  .min(AUTH_SECRET_MIN_LENGTH, {
+    error: `AUTH_SECRET must be at least ${AUTH_SECRET_MIN_LENGTH} characters`,
+  })
+  .refine(
+    (value) => !PREDICTABLE_SECRETS.has(value.toLowerCase()),
+    { error: 'AUTH_SECRET must not be a predictable value' },
+  );
+
 /** Shape of the validated environment. */
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -19,7 +49,7 @@ export const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
 
   // Auth.js
-  AUTH_SECRET: z.string().min(1),
+  AUTH_SECRET: AuthSecretSchema,
   AUTH_GITHUB_ID: z.string().min(1).optional(),
   AUTH_GITHUB_SECRET: z.string().min(1).optional(),
   AUTH_TRUSTED_ORIGINS: z.string().optional(),
@@ -70,7 +100,8 @@ export function ensureEnvForTests(
   const base: Record<string, string | undefined> = {
     NODE_ENV: 'test',
     DATABASE_URL: overrides.DATABASE_URL ?? 'postgresql://test:test@localhost:5432/gitfront_test',
-    AUTH_SECRET: overrides.AUTH_SECRET ?? 'test-secret-value-for-unit-tests',
+    // The test secret is long enough to satisfy the AUTH_SECRET policy.
+    AUTH_SECRET: overrides.AUTH_SECRET ?? 'test-secret-value-for-unit-tests-0123456789',
     APP_URL: overrides.APP_URL ?? 'http://localhost:3000',
     LOG_LEVEL: overrides.LOG_LEVEL ?? 'error',
   };

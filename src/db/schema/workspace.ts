@@ -9,8 +9,19 @@
  *
  * FK ordering: every reference points to a table created earlier in the
  * migration (auth → profile → workspace), so no circular edges exist here.
+ *
+ * --- Single source of truth for projects --
+ * The canonical `ProfileDocument.projects` (in `profile_revisions.document`)
+ * is the SINGLE source of truth for project data. `project_entries` is a
+ * **denormalized projection** of the canonical document, populated only via the
+ * profile-revision write path. It carries a `source` column (`authored` vs
+ * `imported`) so imported projects never masquerade as user-curated content.
+ * Writers must treat the canonical document as authoritative and keep the
+ * projection consistent; no independent read/write path creates project rows
+ * outside the revision flow.
  */
 import {
+  boolean,
   index,
   integer,
   jsonb,
@@ -18,9 +29,10 @@ import {
   text,
   timestamp,
   uuid,
+  uniqueIndex,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { profiles } from './profile';
+import { profiles, profileRevisions } from './profile';
 
 // ---------------------------------------------------------------------------
 // GitHub-imported data (stored SEPARATELY from user-authored content)
@@ -59,17 +71,17 @@ export const githubRepositories = pgTable(
     language: text('language'),
     stargazersCount: integer('stargazers_count').notNull().default(0),
     forkCount: integer('fork_count').notNull().default(0),
-    isPrivate: text('is_private', { enum: ['true', 'false'] })
-      .notNull()
-      .default('false'),
+    // Real boolean, not a 'true'/'false' string (the string 'false' is truthy
+    // in JS and would misclassify private repos as public).
+    isPrivate: boolean('is_private').notNull().default(false),
     createdAt: timestamp('created_at', { mode: 'date' }).notNull().defaultNow(),
   },
   (table) => ({
-    profileOwnerNameIdx: index('github_repositories_profile_owner_name_idx').on(
-      table.profileId,
-      table.owner,
-      table.name,
-    ),
+    // A (profile, owner, name) combination must be unique so repeated imports
+    // do not create duplicate repository rows.
+    profileOwnerNameUnique: uniqueIndex(
+      'github_repositories_profile_owner_name_key',
+    ).on(table.profileId, table.owner, table.name),
   }),
 );
 
@@ -89,9 +101,14 @@ export const projectEntries = pgTable(
     url: text('url'),
     repoUrl: text('repo_url'),
     tags: text('tags').array(),
-    featured: text('featured', { enum: ['true', 'false'] })
+    // Real boolean (the string 'false' is truthy in JS).
+    featured: boolean('featured').notNull().default(false),
+    // Provenance: distinguishes user-authored projects from imported ones so
+    // imports are never treated as user-curated content.
+    source: text('source')
       .notNull()
-      .default('false'),
+      .$type<'authored' | 'imported'>()
+      .default('authored'),
     sortOrder: integer('sort_order').notNull().default(0),
     createdAt: timestamp('created_at', { mode: 'date' }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { mode: 'date' }).notNull().defaultNow(),
@@ -114,9 +131,8 @@ export const templates = pgTable(
     description: text('description'),
     configSchema: jsonb('config_schema').notNull(),
     content: text('content'),
-    isBuiltin: text('is_builtin', { enum: ['true', 'false'] })
-      .notNull()
-      .default('false'),
+    // Real boolean.
+    isBuiltin: boolean('is_builtin').notNull().default(false),
     createdAt: timestamp('created_at', { mode: 'date' }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { mode: 'date' }).notNull().defaultNow(),
   },
@@ -136,7 +152,11 @@ export const portfolioReleases = pgTable(
     profileId: uuid('profile_id')
       .notNull()
       .references(() => profiles.id, { onDelete: 'cascade' }),
-    revisionId: uuid('revision_id').notNull(),
+    // FK to the revision this release is built from (set null on delete so a
+    // release record survives its revision being removed).
+    revisionId: uuid('revision_id')
+      .notNull()
+      .references(() => profileRevisions.id, { onDelete: 'set null' }),
     version: text('version').notNull(),
     status: text('status').notNull().$type<'draft' | 'published'>().default('draft'),
     configuration: jsonb('configuration').notNull(),
@@ -179,10 +199,17 @@ export const githubPublications = pgTable(
     profileId: uuid('profile_id')
       .notNull()
       .references(() => profiles.id, { onDelete: 'cascade' }),
-    installationId: uuid('installation_id'),
+    // FK to the installation performing the publication (set null on delete).
+    installationId: uuid('installation_id').references(
+      () => githubInstallations.id,
+      { onDelete: 'set null' },
+    ),
     targetRepo: text('target_repo').notNull(),
     targetPath: text('target_path').notNull(),
-    releaseId: uuid('release_id'),
+    // FK to the release being published (set null on delete).
+    releaseId: uuid('release_id').references(() => portfolioReleases.id, {
+      onDelete: 'set null',
+    }),
     status: text('status')
       .notNull()
       .$type<'pending' | 'success' | 'failed'>()
@@ -229,15 +256,17 @@ export const webhookEvents = pgTable(
     eventId: text('event_id').notNull(),
     eventType: text('event_type').notNull(),
     payload: jsonb('payload').notNull(),
-    processed: text('processed', { enum: ['true', 'false'] })
-      .notNull()
-      .default('false'),
+    // Real boolean — the string 'false' is truthy in JS and would make every
+    // unprocessed event appear processed.
+    processed: boolean('processed').notNull().default(false),
     createdAt: timestamp('created_at', { mode: 'date' }).notNull().defaultNow(),
   },
   (table) => ({
-    providerEventIdx: index('webhook_events_provider_event_id_idx').on(
-      table.provider,
-      table.eventId,
-    ),
+    // (provider, event_id) must be unique so provider retries/redeliveries do
+    // not insert duplicate rows; conflicting inserts are treated as already
+    // received (idempotency).
+    providerEventIdUnique: uniqueIndex(
+      'webhook_events_provider_event_id_key',
+    ).on(table.provider, table.eventId),
   }),
 );
