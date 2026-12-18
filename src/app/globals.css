@@ -1,0 +1,143 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --font-display: var(--font-display-token), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-body-token), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-token), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: var(--border);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
+
+  --color-ink: var(--ink);
+  --color-canvas: var(--canvas);
+  --color-line: var(--line);
+  --color-gh: var(--gh);
+  --color-deep: var(--deep);
+  --color-ring: var(--ring);
+}
+
+:root {
+  --ink: #12171D;
+  --canvas: #F2F5F3;
+  --line: #D9E0DC;
+  --gh: #2DA44E;
+  --deep: #0E4429;
+
+  --background: #F2F5F3;
+  --foreground: #12171D;
+  --surface: #FFFFFF;
+  --surface-muted: #E9EEEB;
+  --border: #D9E0DC;
+  --muted: #E9EEEB;
+  --muted-foreground: #525E68;
+
+  --primary: #2DA44E;
+  --primary-foreground: #FFFFFF;
+  --accent: #12171D;
+  --accent-foreground: #FFFFFF;
+
+  --success: #2DA44E;
+  --success-foreground: #FFFFFF;
+  --warning: #D97706;
+  --warning-foreground: #FFFFFF;
+  --danger: #DC2626;
+  --danger-foreground: #FFFFFF;
+
+  --ring: #2DA44E;
+}
+
+.dark {
+  --ink: #EDF2EE;
+  --canvas: #0D1117;
+  --line: #212A34;
+  --gh: #3FB950;
+  --deep: #238636;
+
+  --background: #0D1117;
+  --foreground: #EDF2EE;
+  --surface: #161B22;
+  --surface-muted: #1D242D;
+  --border: #212A34;
+  --muted: #1D242D;
+  --muted-foreground: #8B949E;
+
+  --primary: #3FB950;
+  --primary-foreground: #0D1117;
+  --accent: #EDF2EE;
+  --accent-foreground: #0D1117;
+
+  --success: #3FB950;
+  --success-foreground: #0D1117;
+  --warning: #FBBF24;
+  --warning-foreground: #422006;
+  --danger: #F87171;
+  --danger-foreground: #450A0A;
+
+  --ring: #3FB950;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  :focus-visible {
+    outline: 2px solid #2DA44E;
+    outline-offset: 2px;
+  }
+}
+
+.btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors;
+}
+.btn-p {
+  @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors bg-ink text-canvas hover:bg-deep hover:text-white;
+}
+.btn-s {
+  @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors border border-line bg-surface text-ink hover:border-ink;
+}
+.inp {
+  @apply w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-gh;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

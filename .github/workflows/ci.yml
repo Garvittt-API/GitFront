@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: gitfront_test
+          POSTGRES_USER: gitfront
+          POSTGRES_PASSWORD: gitfront_test_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gitfront -d gitfront_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://gitfront:gitfront_test_only@localhost:5432/gitfront_test
+      AUTH_SECRET: ci-only-secret-value-never-use-in-a-deployment-environment
+      AUTH_GITHUB_ID: ci-only-github-client-id
+      AUTH_GITHUB_SECRET: ci-only-github-client-secret
+      APP_URL: http://localhost:3000
+      AUTH_TRUSTED_ORIGINS: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Apply PostgreSQL migrations
+        run: npm run db:migrate
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - name: Install Chromium for browser smoke tests
+        run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
