@@ -43,6 +43,17 @@ describe('environment validation', () => {
     expect(() => parseEnvInput(source)).toThrow(/AUTH_SECRET/);
   });
 
+  it('requires the GitHub OAuth client ID and secret as a pair', () => {
+    expect(() => parseEnvInput({ ...validSource, AUTH_GITHUB_SECRET: undefined })).toThrow(/AUTH_GITHUB_SECRET/);
+    expect(() => parseEnvInput({ ...validSource, AUTH_GITHUB_ID: undefined })).toThrow(/AUTH_GITHUB_ID/);
+  });
+
+  it('requires GitHub OAuth credentials in production', () => {
+    const source = { ...validSource, NODE_ENV: 'production' as const };
+    expect(() => parseEnvInput({ ...source, AUTH_GITHUB_ID: undefined, AUTH_GITHUB_SECRET: undefined }))
+      .toThrow(/GitHub OAuth credentials/);
+  });
+
   it('rejects an invalid APP_URL', () => {
     const source = { ...validSource, APP_URL: 'not-a-url' };
     expect(() => parseEnvInput(source)).toThrow();

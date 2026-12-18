@@ -27,7 +27,9 @@ export default defineConfig({
 
   webServer: {
     command: 'npm run dev',
-    url: 'http://localhost:3000/api/health',
+    // Readiness may be degraded when the optional PostgreSQL service is not
+    // configured; use the public page as the dev-server liveness probe.
+    url: 'http://localhost:3000/',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

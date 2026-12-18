@@ -59,6 +59,23 @@ export const envSchema = z.object({
 
   // Logging
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+}).superRefine((values, context) => {
+  const hasGitHubId = Boolean(values.AUTH_GITHUB_ID);
+  const hasGitHubSecret = Boolean(values.AUTH_GITHUB_SECRET);
+  if (hasGitHubId !== hasGitHubSecret) {
+    context.addIssue({
+      code: 'custom',
+      path: [hasGitHubId ? 'AUTH_GITHUB_SECRET' : 'AUTH_GITHUB_ID'],
+      message: 'Set both GitHub OAuth credentials together.',
+    });
+  }
+  if (values.NODE_ENV === 'production' && (!hasGitHubId || !hasGitHubSecret)) {
+    context.addIssue({
+      code: 'custom',
+      path: ['AUTH_GITHUB_ID'],
+      message: 'GitHub OAuth credentials are required in production.',
+    });
+  }
 });
 
 export type Env = z.infer<typeof envSchema>;

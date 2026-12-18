@@ -1,0 +1,5 @@
+ALTER TABLE "community_templates" ADD CONSTRAINT "community_templates_status_check" CHECK ("community_templates"."status" in ('pending', 'published', 'rejected'));--> statement-breakpoint
+ALTER TABLE "marketplace_listings" ADD CONSTRAINT "marketplace_listings_price_nonnegative_check" CHECK ("marketplace_listings"."price_cents" >= 0);--> statement-breakpoint
+ALTER TABLE "marketplace_listings" ADD CONSTRAINT "marketplace_listings_status_check" CHECK ("marketplace_listings"."status" in ('draft', 'published', 'archived'));--> statement-breakpoint
+ALTER TABLE "marketplace_purchases" ADD CONSTRAINT "marketplace_purchases_amount_nonnegative_check" CHECK ("marketplace_purchases"."amount_cents" >= 0);--> statement-breakpoint
+ALTER TABLE "marketplace_purchases" ADD CONSTRAINT "marketplace_purchases_status_check" CHECK ("marketplace_purchases"."status" in ('pending', 'paid', 'refunded', 'failed'));

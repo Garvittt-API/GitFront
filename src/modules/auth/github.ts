@@ -16,5 +16,15 @@ export function githubProvider(): Provider {
     name: 'GitHub',
     clientId: process.env.AUTH_GITHUB_ID ?? '',
     clientSecret: process.env.AUTH_GITHUB_SECRET ?? '',
+    // Keep the stable GitHub login in the Auth.js user name so authenticated
+    // profile publishing can prove the requested slug belongs to this account.
+    profile(profile) {
+      return {
+        id: String(profile.id),
+        name: profile.login,
+        email: profile.email,
+        image: profile.avatar_url,
+      };
+    },
   });
 }

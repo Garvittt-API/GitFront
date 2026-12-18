@@ -169,7 +169,7 @@ export const DEFAULT_README_CONFIG = {
 };
 
 export const ReadmeConfigSchema = z.strictObject({
-  templateId: z.uuid().nullish(),
+  templateId: z.string().max(100).nullish(),
   includeBadges: z.boolean().default(true),
   includeStars: z.boolean().default(true),
   includeTopLanguages: z.boolean().default(true),
@@ -196,7 +196,7 @@ export const DEFAULT_PORTFOLIO_CONFIG = {
 };
 
 export const PortfolioConfigSchema = z.strictObject({
-  templateId: z.uuid().nullish(),
+  templateId: z.string().max(100).nullish(),
   layout: z.enum(['classic', 'sidebar', 'grid', 'minimal', 'full']).default('classic'),
   heroEnabled: z.boolean().default(true),
   showSkills: z.boolean().default(true),
@@ -250,20 +250,20 @@ function uniqueById<T extends z.ZodArray<z.ZodObject<{ id: z.ZodString }>>>(
   });
 }
 
-const UniqueSocialLinkSchema = uniqueById(z.array(SocialLinkSchema));
-const UniqueSkillSchema = uniqueById(z.array(SkillSchema));
-const UniqueProjectEntrySchema = uniqueById(z.array(ProjectEntrySchema));
-const UniqueExperienceEntrySchema = uniqueById(z.array(ExperienceEntrySchema));
-const UniqueEducationEntrySchema = uniqueById(z.array(EducationEntrySchema));
-const UniqueCertificationEntrySchema = uniqueById(z.array(CertificationEntrySchema));
-const UniqueCustomSectionSchema = uniqueById(z.array(CustomSectionSchema));
+const UniqueSocialLinkSchema = uniqueById(z.array(SocialLinkSchema).max(50));
+const UniqueSkillSchema = uniqueById(z.array(SkillSchema).max(100));
+const UniqueProjectEntrySchema = uniqueById(z.array(ProjectEntrySchema).max(100));
+const UniqueExperienceEntrySchema = uniqueById(z.array(ExperienceEntrySchema).max(50));
+const UniqueEducationEntrySchema = uniqueById(z.array(EducationEntrySchema).max(50));
+const UniqueCertificationEntrySchema = uniqueById(z.array(CertificationEntrySchema).max(100));
+const UniqueCustomSectionSchema = uniqueById(z.array(CustomSectionSchema).max(30));
 
 /**
  * Top-level visibility: per-section visibility map (section key → visible in
  * public output). Per-item visibility is enforced on each item above and applied
  * at the delivery boundary.
  */
-export const VisibilitySchema = z.record(z.string(), z.boolean()).default({});
+export const VisibilitySchema = z.record(z.string().max(64), z.boolean()).default({});
 
 export const ProfileDocumentSchema = z
   .strictObject({
@@ -282,7 +282,7 @@ export const ProfileDocumentSchema = z
     readme: ReadmeConfigSchema.default(DEFAULT_README_CONFIG),
     portfolio: PortfolioConfigSchema.default(DEFAULT_PORTFOLIO_CONFIG),
     theme: ThemeSchema.default(DEFAULT_THEME),
-    sectionOrder: z.array(z.string()).default([]),
+    sectionOrder: z.array(z.string().max(64)).max(50).default([]),
     visibility: VisibilitySchema,
   })
   .describe('Canonical, versioned developer profile document');

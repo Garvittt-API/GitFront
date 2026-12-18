@@ -4,9 +4,9 @@ import { ThemeProvider } from '@/components/theme-provider';
 import { SiteNav } from '@/components/site-nav';
 
 export const metadata: Metadata = {
-  title: 'GitFront — Developer Identity Platform',
+  title: 'GitFront — GitHub README & Portfolio Studio',
   description:
-    'Maintain one canonical developer profile and render it into a README and a portfolio.',
+    'Turn your public GitHub profile into a polished README and portfolio. Preview templates without signing in.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

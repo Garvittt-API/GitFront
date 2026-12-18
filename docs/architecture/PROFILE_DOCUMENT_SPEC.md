@@ -166,7 +166,7 @@ const CustomSection = z.object({
 ### 3.10 README configuration (renderer-specific)
 ```ts
 const ReadmeConfig = z.object({
-  templateId: z.string().uuid().optional(),     // resolves to templates(kind='readme')
+  templateId: z.string().max(100).optional(),   // resolves to a README template registry ID
   includeBadges: z.boolean().default(true),
   includeStars: z.boolean().default(true),
   includeTopLanguages: z.boolean().default(true),
@@ -184,7 +184,7 @@ const ReadmeConfig = z.object({
 ### 3.11 Portfolio configuration (renderer-specific)
 ```ts
 const PortfolioConfig = z.object({
-  templateId: z.string().uuid().optional(),     // resolves to templates(kind='portfolio')
+  templateId: z.string().max(100).optional(),   // resolves to a portfolio template registry ID
   layout: z.enum(['classic','sidebar','grid','minimal','full']).default('classic'),
   heroEnabled: z.boolean().default(true),
   showSkills: z.boolean().default(true),

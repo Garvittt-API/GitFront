@@ -1,192 +1,105 @@
- <div align="center">
-
 # GitFront
 
-### Your code tells a story. Make your developer identity tell it better.
+GitFront turns a public GitHub profile into a customizable README and developer portfolio. Preview without signing in; sign in with GitHub to save immutable revisions, publish a hosted profile, export README Markdown, submit community templates, and manage a Pro subscription.
 
-**A unified workspace for crafting exceptional GitHub READMEs and professional developer portfolios.**
+> **Launch status:** Core builders, profile persistence, publishing, moderation APIs, and Stripe entitlement handling are implemented. A production launch still requires a PostgreSQL deployment, GitHub OAuth credentials, Stripe products/webhook setup, and a configured AI provider if AI features should be enabled. Marketplace sales now use Stripe Connect Express with application-fee transfers and webhook-backed purchase fulfillment. GitHub pull-request publishing, living portraits, and profile games are not currently available. Do not advertise those as live features.
 
-[![Status](https://img.shields.io/badge/Status-In%20Development-orange?style=for-the-badge)](#project-status)
-[![Platform](https://img.shields.io/badge/Platform-Web-6366f1?style=for-the-badge)](#)
-[![License](https://img.shields.io/badge/License-TBD-lightgrey?style=for-the-badge)](#)
+## Product surfaces
 
-<br />
+- **README Studio** — 20 Markdown template systems, live preview, project selection/custom projects, copy and download with server-side export entitlements.
+- **Portfolio Studio** — seven responsive portfolio systems, profile editing, save/load, and publish/unpublish to `/p/{github-login}`.
+- **Public README** — published Markdown at `/r/{github-login}`.
+- **Profile dashboard** — revision history, publication status, current plan and README credits.
+- **Community gallery** — account-backed submissions, durable likes, and an administrator moderation queue.
+- **Marketplace** — reviewed listings, purchases, seller payouts via Stripe Connect Express, and webhook-backed order fulfillment. Sellers must finish payout onboarding before submitting paid listings.
+- **README Agent** — optional OpenAI-compatible provider; requires an active Pro entitlement and per-user rate limiting. Without an LLM key, it shows a disabled-state response.
+- **Billing** — Stripe Checkout, webhook-signed subscription/one-time credit updates, and Stripe customer portal. Payment flows remain disabled until Stripe configuration is supplied.
 
-*One developer profile. Two powerful ways to present it.*
+## Local development
 
-<br />
+Requirements: Node.js 20.12+ (22 LTS recommended), Docker with Compose, and a GitHub OAuth App for sign-in.
 
-[Explore the Repository](https://github.com/Garvittt-API/GitFront) · [Report an Issue](https://github.com/Garvittt-API/GitFront/issues)
-
-</div>
-
----
-
-## ✦ The Vision
-
-Your GitHub profile is often the first impression you make as a developer. But creating a compelling README and maintaining a polished portfolio shouldn't mean juggling multiple tools, manually copying project details, or fighting with Markdown and frontend code.
-
-**GitFront is being built to bring your developer identity into one workspace.**
-
-Create your developer profile once, shape it into a beautiful GitHub README, and transform the same foundation into a professional portfolio.
-
-No disconnected profiles. No repetitive updates. Just one identity, presented your way.
-
----
-
-## ◈ Two Studios. One Identity.
-
-<table>
-<tr>
-<td width="50%" valign="top">
-
-### 01 — README Studio
-
-**Turn your GitHub profile into a statement.**
-
-Create expressive, structured and visually polished GitHub profile READMEs without having to write every line of Markdown yourself.
-
-- Import public GitHub profile data
-- Curate your developer information
-- Showcase selected repositories
-- Explore original README templates
-- Edit with a live preview
-- Export clean Markdown
-- Prepare changes for GitHub publishing
-
-</td>
-<td width="50%" valign="top">
-
-### 02 — Portfolio Studio
-
-**Turn your work into an experience.**
-
-Build a professional developer portfolio from the same profile that powers your README.
-
-- Create a personalized portfolio
-- Choose and customize templates
-- Organize projects and skills
-- Control section visibility and order
-- Preview responsive layouts
-- Publish a public portfolio
-- Export your website
-
-</td>
-</tr>
-</table>
-
----
-
-## ⚡ What Makes It Different?
-
-| Principle | What it means |
-|---|---|
-| **One identity** | Maintain a single structured developer profile. |
-| **Two experiences** | Generate both README and portfolio presentations. |
-| **GitHub-aware** | Use imported repository information as a starting point. |
-| **Human-controlled** | Review and curate content before publishing. |
-| **Design-first** | Prioritize presentation, readability and customization. |
-| **Built to evolve** | Keep room for future integrations and capabilities. |
-
----
-
-## ⌘ How It Works
-
-```mermaid
-flowchart TD
-    A["GitHub Profile / Manual Input"] --> B["Developer Profile"]
-    B --> C["Shared Identity Data"]
-    C --> D["README Studio"]
-    C --> E["Portfolio Studio"]
-    D --> F["Markdown Export / GitHub PR"]
-    E --> G["Portfolio Publish / Website Export"]
+```sh
+npm install
+cp .env.example .env.local
+# Start the local PostgreSQL 16 service (bound to 127.0.0.1 only).
+npm run db:up
+# Generate a strong local Auth.js secret and put it in .env.local:
+openssl rand -base64 32
+# Set AUTH_GITHUB_ID and AUTH_GITHUB_SECRET as described below.
+npm run db:migrate
+npm run dev
 ```
 
-The core idea is simple:
+The Compose database uses local-only development credentials and a persistent Docker volume. Stop it without deleting data with `npm run db:stop`. For production, use a managed PostgreSQL service with TLS and your own least-privilege credentials. Open <http://localhost:3000>. The public builder works without authentication. GitHub imports require outbound access to `api.github.com`; configure an optional read-only `GITHUB_TOKEN` to raise API rate limits. The sample profile is explicitly marked as demo data and cannot be saved under a different GitHub account.
 
-**Create once → Customize independently → Publish confidently.**
+Do not use `db:push`: the existing profile schema uses migration-managed foreign keys. Apply checked-in migrations with `npm run db:migrate`.
 
-Your profile remains the shared foundation, while each studio controls how that information is presented.
+A production container image is available via `docker build -t gitfront .`; run it with the same runtime environment variables and a reachable database, and run `npm run db:migrate` as a release step before routing traffic. The image listens on `0.0.0.0:3000` and runs as a non-root user. CI runs migrations against PostgreSQL 16, then typecheck, lint, unit tests, build, and Chromium smoke tests.
 
----
+## GitHub OAuth
 
-## 🧩 Product Roadmap
+Create a GitHub OAuth App in GitHub **Settings → Developer settings → OAuth Apps → New OAuth App**. Set the Homepage URL to your app origin and the Authorization callback URL to the matching exact origin:
 
-GitFront is being developed in deliberate stages.
+```text
+Local:      http://localhost:3000/api/auth/callback/github
+Production: https://YOUR_APP_HOST/api/auth/callback/github
+```
 
-- [x] Repository initialized
-- [x] Initial documentation workspace created
-- [ ] Product requirements and scope finalized
-- [ ] Complete system architecture
-- [ ] Core developer profile engine
-- [ ] GitHub profile import
-- [ ] README Studio
-- [ ] Portfolio Studio
-- [ ] Authentication and profile persistence
-- [ ] Version history and publishing workflows
-- [ ] Security, quality and performance verification
-- [ ] Public release
+Copy the Client ID and generate a client secret in GitHub, then set them as `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET`. The repository is wired to Auth.js GitHub OAuth and uses PostgreSQL-backed sessions. The credentials themselves are private to your GitHub account and cannot be generated by a code change; do not paste them into source or commit them. Set `APP_URL` and `AUTH_TRUSTED_ORIGINS` to the exact production origin(s). The OAuth app is sign-in-only and does not receive repository write permissions. Profile ownership is checked against the signed-in GitHub login. GitHub App-based pull-request publishing is still a separate integration and is not enabled by these sign-in credentials.
 
-<sub>Roadmap items represent development goals, not claims of completed functionality.</sub>
+## Stripe configuration
 
----
+Create these Stripe objects and set their IDs in the deployment environment:
 
-## 🏗️ Engineering Philosophy
+- `STRIPE_PRICE_PRO_MONTHLY`: recurring USD $12/month price.
+- `STRIPE_COUPON_PRO_INTRO`: one-time coupon discounting the first monthly invoice to $4.99.
+- `STRIPE_PRICE_PRO_ANNUAL`: recurring USD $49/year price.
+- `STRIPE_PRICE_ONE_README`: one-time USD $1.99 price.
+- `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`.
+- `STRIPE_CONNECT_COUNTRY`: the platform's registered two-letter country (not the seller's location).
+- `MARKETPLACE_PLATFORM_FEE_PERCENT`: integer from 0–30 (default 10).
 
-GitFront is being designed around a few foundational decisions:
+Register `POST https://YOUR_APP_HOST/api/stripe/webhook` and subscribe to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.payment_failed`, `invoice.paid`, `account.updated`, and `charge.refunded`. Configure the Stripe Billing Portal return URL to `https://YOUR_APP_HOST/dashboard`.
 
-- **Modular architecture:** Keep product capabilities organized without unnecessary infrastructure complexity.
-- **Data integrity:** Separate imported GitHub information from user-curated content.
-- **Versioned content:** Preserve revisions so changes can be reviewed and recovered.
-- **Security by design:** Keep authorization, ownership and publishing permissions explicit.
-- **Progressive development:** Validate each milestone before moving to the next.
-- **AI with human oversight:** Make AI assistance useful without allowing it to invent achievements or publish unreviewed content.
+The webhook verifies Stripe's timestamped HMAC signature, applies events transactionally and idempotently, and stores a minimal audit envelope (not full customer/payment payloads). Test all plan transitions in Stripe test mode before enabling live checkout.
 
----
+## AI provider
 
-## 🛠️ Technology
+Set `LLM_API_KEY`; optionally set `LLM_BASE_URL` to an HTTPS OpenAI-compatible API and `LLM_MODEL`. Without a key, the agent is transparently disabled. Provider requests are Pro-gated, validated, and rate-limited per user in-process. A production multi-instance launch should add a shared rate-limit store (for example Redis) before exposing paid AI usage at scale.
 
-The final technology stack and architecture are being evaluated and documented.
+## Moderation
 
-Rather than listing unverified technologies, this section will be updated once the architecture is approved and implementation is established.
+Set `ADMIN_GITHUB_LOGINS` to comma-separated GitHub logins. Those accounts can review submissions at `/admin/community-templates` and `/admin/marketplace`; non-admin requests receive 404. Keep this allowlist in deployment secrets/configuration, not in public client code.
 
----
+## Environment reference
 
-## 🗺️ Development Status
+See [`.env.example`](.env.example). Never commit `.env.local`, provider keys, OAuth secrets, database credentials, or Stripe webhook secrets. Use a managed PostgreSQL instance with backups, TLS, restricted credentials, and connection limits for production.
 
-<sub>Currently in the product definition and architecture phase.</sub>
+## Verification
 
-GitFront is an active project under development. The immediate focus is to establish a reliable documentation foundation, finalize the architecture, and then build and verify both studios.
+```sh
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npm run test:e2e
+```
 
-Features, integrations and release dates will be documented as they become real.
+The Playwright suite requires a browser binary (`npx playwright install chromium`). The CI environment should provision that browser before running E2E tests. The health endpoint is a readiness check: it returns `503` when PostgreSQL is unavailable, while public preview routes remain usable where their upstream dependencies permit.
 
----
+## Deployment checklist
 
-## 🤝 Contributing
+1. Configure a production PostgreSQL database, TLS connection string, and backups.
+2. Set strong Auth.js secret, GitHub OAuth credentials, exact public `APP_URL`, and trusted origins.
+3. Run `npm run db:migrate` as a deployment/release step before directing traffic.
+4. Configure GitHub API egress and set a read-only token if required for rate limits.
+5. Configure Stripe test-mode products, webhook secret and portal; validate webhook retries/idempotency, subscription cancellation, refunds, and export entitlements before switching to live keys.
+6. Configure `ADMIN_GITHUB_LOGINS`, security headers, error monitoring, rate limiting, log retention, backups, and restore drills.
+7. Set AI provider configuration only after usage budgets, data handling, and shared production rate limiting are reviewed.
+8. Run typecheck, lint, unit tests, production build, and browser E2E tests against the deployed staging environment.
+9. Enable traffic only after OAuth, database writes, publish/unpublish, Stripe test purchase/webhook fulfillment, and public pages have been verified end-to-end.
 
-GitFront is currently in its early development stage.
+## License
 
-If you have ideas, feedback or suggestions, feel free to open an issue in the repository.
-
-- [Open an Issue](https://github.com/Garvittt-API/GitFront/issues)
-- [Explore the Source](https://github.com/Garvittt-API/GitFront)
-
-Contribution guidelines will be added as the project matures.
-
----
-
-## 📜 License
-
-The project's license has not yet been finalized. Until a license is added, all rights remain with the copyright holder.
-
----
-
-<div align="center">
-
-### Built for developers who care about how their work is presented.
-
-**GitFront** · Create your identity. Shape your story.
-
-<sub>Made with intention. Built one milestone at a time.</sub>
-
-</div>
+The repository currently declares MIT in `package.json`; confirm the project's legal licensing before redistributing the product.
